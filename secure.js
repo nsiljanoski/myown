@@ -28,7 +28,7 @@ function save(){ // queued, so writes keep their order
 function askPin(title,isNew){
   return new Promise(res=>{
     const d=$('#dlg');
-    d.innerHTML=`<form method="dialog"><h2>${title}</h2><label>PIN or passphrase${isNew?' (at least 6 characters)':''}<input name="a" type="password" autocomplete="off" required ${isNew?'minlength="6"':''}></label>${isNew?'<label>Repeat<input name="b" type="password" autocomplete="off" required></label>':''}<div class="btns"><button class="pri" value="ok">OK</button><button value="no" formnovalidate>Cancel</button></div></form>`;
+    d.innerHTML=`<form method="dialog"><h2>${title}</h2><label>PIN or passphrase${isNew?' (at least 4 characters)':''}<input name="a" type="password" autocomplete="off" required ${isNew?'minlength="4"':''}></label>${isNew?'<label>Repeat<input name="b" type="password" autocomplete="off" required></label>':''}<div class="btns"><button class="pri" value="ok">OK</button><button value="no" formnovalidate>Cancel</button></div></form>`;
     d.returnValue='';
     d.onclose=()=>{
       if(d.returnValue!=='ok')return res(null);
