@@ -25,10 +25,11 @@ function save(){ // queued, so writes keep their order
 }
 
 /* ---------- PIN and biometrics ---------- */
-function askPin(title,isNew){
+const PAD='inputmode="numeric" pattern="[0-9]*"';
+function askPin(title,isNew,digits=isNew){
   return new Promise(res=>{
     const d=$('#dlg');
-    d.innerHTML=`<form method="dialog"><h2>${title}</h2><label>PIN or passphrase${isNew?' (at least 4 characters)':''}<input name="a" type="password" autocomplete="off" required ${isNew?'minlength="4"':''}></label>${isNew?'<label>Repeat<input name="b" type="password" autocomplete="off" required></label>':''}<div class="btns"><button class="pri" value="ok">OK</button><button value="no" formnovalidate>Cancel</button></div></form>`;
+    d.innerHTML=`<form method="dialog"><h2>${title}</h2><label>${digits?'PIN':'PIN or passphrase'}${isNew?' (at least 4 digits)':''}<input ${digits?PAD:''} name="a" type="password" autocomplete="off" required ${isNew?'minlength="4"':''}></label>${isNew?'<label>Repeat<input ${PAD} name="b" type="password" autocomplete="off" required></label>':''}<div class="btns"><button class="pri" value="ok">OK</button><button value="no" formnovalidate>Cancel</button></div></form>`;
     d.returnValue='';
     d.onclose=()=>{
       if(d.returnValue!=='ok')return res(null);
@@ -43,7 +44,7 @@ async function enableLock(){
   const pin=await askPin(lock?'New PIN':'Set a PIN',true); if(!pin)return;
   if(!dataKey)dataKey=await aesRaw(rand(32));
   const salt=rand(16), raw=await crypto.subtle.exportKey('raw',dataKey);
-  lock={...lock,salt:b64(salt),pin:await seal(await pinKey(pin,salt),raw)};
+  lock={...lock,digits:true,salt:b64(salt),pin:await seal(await pinKey(pin,salt),raw)};
   localStorage.removeItem(SNAPS); // drop older copies (plain or old PIN)
   await save(); await snap(); render();
 }
@@ -72,7 +73,7 @@ async function unlockWith(box,how){ // returns decrypted data
 }
 function showLock(box){
   $('#nav').innerHTML='';
-  $('#app').innerHTML=`<h1>My Wealth</h1><section class="card"><form id="unlock"><label>PIN or passphrase<input type="password" id="pin" autocomplete="off" required></label><div class="btns"><button class="pri">Unlock</button>${box.lock.bio?'<button type="button" id="bio">Fingerprint / face</button>':''}</div></form><p class="bad" id="err"></p></section>`;
+  $('#app').innerHTML=`<h1>My Wealth</h1><section class="card"><form id="unlock"><label>${box.lock.digits?'PIN':'PIN or passphrase'}<input ${box.lock.digits?PAD:''} type="password" id="pin" autocomplete="off" required></label><div class="btns"><button class="pri">Unlock</button>${box.lock.bio?'<button type="button" id="bio">Fingerprint / face</button>':''}</div></form><p class="bad" id="err"></p></section>`;
   const go=async how=>{
     try{const r=await unlockWith(box,how);lock=box.lock;dataKey=r.key;db=Object.assign(blank(),r.data);start()}
     catch(e){$('#err').textContent=how.pin!=null?'Wrong PIN.':'Biometric unlock failed. Use your PIN.'}
@@ -105,7 +106,7 @@ async function exportFile(){
 async function restore(text){
   try{
     let j=JSON.parse(text);
-    if(j.v==='enc'){const pin=await askPin('PIN used for this backup');if(!pin)return;j=(await unlockWith(j,{pin})).data}
+    if(j.v==='enc'){const pin=await askPin('PIN used for this backup',false,!!j.lock.digits);if(!pin)return;j=(await unlockWith(j,{pin})).data}
     if(!['savings','income','expenses'].every(n=>Array.isArray(j[n])))throw 0;
     if(!confirm('Replace current data with this backup?'))return;
     await snap(); // keep what is being replaced
