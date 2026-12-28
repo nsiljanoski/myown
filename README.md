@@ -1,4 +1,4 @@
-# My Wealth
+# My Own
 
 Phone web app (PWA). All entries stay in the phone's browser storage. No bank or broker connection.
 
